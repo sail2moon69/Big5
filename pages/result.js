@@ -422,7 +422,7 @@ export default class Result extends Component {
           {this.state.resume === false ? <AddResults addResults={this.addResults} /> : null}
           {this.state.resume === false ? <LoadFile handler={this.loadResults} buttonTitle='Hochladen' /> : null}
           {this.state.resume !== false
-            ? <Resume data={this.state.resume} width={this.state.chartWidth} />
+            ? <Resume data={this.state.resume} width={this.state.chartWidth} language={this.state.viewLanguage} />
             : null}
           {this.state.resume !== false ? <button className='rdsim-btn rdsim-btn-secondary' onClick={this.handleSaveResults}>Ergebnisse speichern</button> : null}
           {this.state.resume !== false
