@@ -1,4 +1,5 @@
 import { getBrand, loadBrandLogo } from './report-brands'
+import { getReadingGuide } from './result-reading-guide'
 
 const MUTED = '#7a8499'
 const TEXT = '#1a1a1a'
@@ -360,6 +361,61 @@ function drawNoteBox (pdf, label, text, x, y, width, pageWidth, pageHeight, logo
   return drawnY + noteHeight + 14
 }
 
+// Box with a label and bullet items of the form "Stichwort: Text" – the keyword is set in bold,
+// wrapped lines hang under the text, not under the dash.
+function drawGuideBox (pdf, guide, x, y, width, pageWidth, pageHeight, logoDataUrl, participantName, color) {
+  const fontSize = 8.8
+  const lineHeight = 11.5
+  const textX = x + 22
+  const textWidth = width - 34
+  const items = guide.items.map(item => {
+    const split = item.indexOf(': ')
+    const keyword = split > 0 ? item.slice(0, split + 1) : ''
+    const rest = split > 0 ? item.slice(split + 2) : item
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(fontSize)
+    const keywordWidth = keyword ? pdf.getTextWidth(keyword + ' ') : 0
+    pdf.setFont('helvetica', 'normal')
+    // first line is shorter by the keyword; wrap it separately, then the remainder at full width
+    const firstLines = pdf.splitTextToSize(rest, textWidth - keywordWidth)
+    const firstLine = firstLines[0] || ''
+    const remainder = rest.slice(firstLine.length).trim()
+    const moreLines = remainder ? pdf.splitTextToSize(remainder, textWidth) : []
+    return { keyword, keywordWidth, firstLine, moreLines }
+  })
+  const itemGap = 4
+  const bodyHeight = items.reduce((height, item) => height + (1 + item.moreLines.length) * lineHeight + itemGap, 0)
+  const boxHeight = 30 + bodyHeight
+  const drawnY = ensureSpace(pdf, y, boxHeight + 10, pageWidth, pageHeight, logoDataUrl, participantName)
+  pdf.setFillColor(...hexToRgb(pdf.brand.noteBackground))
+  pdf.rect(x, drawnY, width, boxHeight, 'F')
+  pdf.setFillColor(...hexToRgb(color))
+  pdf.rect(x, drawnY, 3, boxHeight, 'F')
+  pdf.setFont('helvetica', 'bold')
+  pdf.setFontSize(8)
+  pdf.setTextColor(...hexToRgb(color))
+  pdf.text(guide.label.toUpperCase(), x + 12, drawnY + 15)
+  let cursorY = drawnY + 31
+  pdf.setFontSize(fontSize)
+  items.forEach(item => {
+    pdf.setTextColor(...hexToRgb(color))
+    pdf.setFont('helvetica', 'bold')
+    pdf.text('–', x + 12, cursorY)
+    pdf.setTextColor(...hexToRgb(TEXT))
+    if (item.keyword) {
+      pdf.text(item.keyword, textX, cursorY)
+    }
+    pdf.setFont('helvetica', 'normal')
+    pdf.text(item.firstLine, textX + item.keywordWidth, cursorY)
+    item.moreLines.forEach(line => {
+      cursorY += lineHeight
+      pdf.text(line, textX, cursorY)
+    })
+    cursorY += lineHeight + itemGap
+  })
+  return drawnY + boxHeight + 14
+}
+
 function drawBulletList (pdf, items, x, y, width, pageWidth, pageHeight, logoDataUrl, participantName, options = {}) {
   let cursorY = y
   items.forEach(item => {
@@ -627,6 +683,12 @@ async function buildPdfDocument ({ resume, viewLanguage, participantName, brand:
     pdf.text(domain.scoreText, colLevel, y)
     y += 18
   })
+
+  const readingGuide = getReadingGuide(viewLanguage)
+  if (readingGuide) {
+    y += 10
+    y = drawGuideBox(pdf, readingGuide, PAGE_MARGIN, y, contentWidth, pageWidth, pageHeight, logoDataUrl, participantName, brand.accent)
+  }
 
   // --- Domain detail pages ---
   resume.forEach((domain, index) => {
