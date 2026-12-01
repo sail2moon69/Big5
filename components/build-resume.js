@@ -1,11 +1,14 @@
 import { getLeadershipNote, getReflectionQuestions } from './result-leadership-notes'
 import { translateScoreText } from './score-text'
+import { applyGermanTexts } from './result-texts-de'
 const calculateScore = require('@alheimsins/bigfive-calculate-score')
 const getResult = require('@alheimsins/b5-result-text')
 const { getInfo } = require('@alheimsins/b5-result-text')
 
 export function decorateResume (resume, language) {
-  return resume.map(domain => {
+  return resume.map(libraryDomain => {
+    // German texts come from our own revised version, not from the library
+    const domain = language === 'de' ? applyGermanTexts(libraryDomain) : libraryDomain
     // look up leadership notes/reflection questions by the library's raw (always-English) scoreText,
     // before it gets translated for display below
     const leadershipNote = getLeadershipNote(domain.domain, domain.scoreText, language)

@@ -1,6 +1,6 @@
 const SCORE_TEXT_DE = {
   low: 'niedrig',
-  neutral: 'durchschnittlich',
+  neutral: 'mittel',
   high: 'hoch'
 }
 
